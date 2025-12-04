@@ -112,9 +112,9 @@
 
     <script>
         // --- ปรับค่าความง่ายแบบสุดๆ ตรงนี้ ---
-        let move_speed = 2.0;   // ช้าเป็นเต่าคลาน (สโลว์โมชั่น)
+        let move_speed = 3.0;   // ช้าเป็นเต่าคลาน (สโลว์โมชั่น)
         let gravity = 0.15;     // แรงโน้มถ่วงดวงจันทร์ (ตกช้ามาก)
-        let gap_size = 30;      // ช่องว่าง 55vh (เกินครึ่งจอ)
+        let gap_size = 45;      // ช่องว่าง 55vh (เกินครึ่งจอ)
         let jump_force = -4;    // แรงกระโดดเบาๆ ให้คุมง่าย
         
         let bird = document.querySelector('.bird');
@@ -178,7 +178,7 @@
                     let pipe_element = document.createElement('div');
                     pipe_element.className = 'pipe_sprite';
                     // สุ่มท่อบนให้สั้นลงอีก เพื่อเปิดช่องให้กว้าง
-                    let pipe_height = Math.floor(Math.random() * 40) + 5; 
+                    let pipe_height = Math.floor(Math.random() * 30) + 5; 
                     pipe_element.style.height = pipe_height + 'vh';
                     pipe_element.style.left = '100vw';
                     pipe_element.style.top = '0';
