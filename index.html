@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Flappy Bird</title>
+    <style>
+        * {
+            padding: 0;
+            margin: 0;
+            box-sizing: border-box;
+            font-family: Arial, Helvetica, sans-serif;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .background {
+            height: 100vh;
+            width: 100vw;
+            background-color: skyblue;
+            background-size: cover;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .bird {
+            height: 40px; /* ลดขนาดนกลงอีก */
+            width: 50px;
+            background-color: rgb(236, 236, 118);
+            border: 2px solid black;
+            border-radius: 50%;
+            position: fixed;
+            top: 40vh;
+            left: 30vw;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.1s;
+        }
+
+        .bird::after {
+            content: "";
+            width: 12px;
+            height: 12px;
+            background: white;
+            border-radius: 50%;
+            border: 2px solid black;
+            position: absolute;
+            top: 5px;
+            right: 8px;
+        }
+        .bird::before {
+            content: "";
+            width: 15px;
+            height: 8px;
+            background: orange;
+            position: absolute;
+            top: 20px;
+            right: -4px;
+            border: 1px solid black;
+        }
+
+        .message {
+            position: absolute;
+            z-index: 10;
+            top: 30%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            font-size: 2rem;
+            color: black;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            cursor: pointer;
+            width: 80%;
+        }
+
+        .score_val {
+            position: fixed;
+            top: 40px;
+            left: 20px;
+            font-size: 2rem;
+            color: white;
+            z-index: 100;
+            font-weight: bold;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        .pipe_sprite {
+            position: fixed;
+            top: 0;
+            width: 15vw;
+            max-width: 80px;
+            background: radial-gradient(lightgreen 50%, green);
+            border: 3px solid black;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="background">
+        <div class="score_val">Score: 0</div>
+        <div class="message">
+            Tap Screen <br> (Easy)
+        </div>
+        <div class="bird"></div>
+    </div>
+
+    <script>
+        // --- ปรับค่าความง่ายแบบสุดๆ ตรงนี้ ---
+        let move_speed = 2.0;   // ช้าเป็นเต่าคลาน (สโลว์โมชั่น)
+        let gravity = 0.15;     // แรงโน้มถ่วงดวงจันทร์ (ตกช้ามาก)
+        let gap_size = 30;      // ช่องว่าง 55vh (เกินครึ่งจอ)
+        let jump_force = -4;    // แรงกระโดดเบาๆ ให้คุมง่าย
+        
+        let bird = document.querySelector('.bird');
+        let bird_props = bird.getBoundingClientRect();
+        let background = document.querySelector('.background').getBoundingClientRect();
+        let score_val = document.querySelector('.score_val');
+        let message = document.querySelector('.message');
+        
+        let game_state = 'Start';
+        let img_dy = 0;
+
+        function startGame() {
+            if(game_state != 'Play'){
+                document.querySelectorAll('.pipe_sprite').forEach((e) => {
+                    e.remove();
+                });
+                img_dy = 0;
+                bird.style.top = '40vh';
+                game_state = 'Play';
+                message.style.display = 'none';
+                score_val.innerHTML = 'Score: 0';
+                play();
+            }
+        }
+
+        function jump() {
+            if(game_state === 'Play'){
+                img_dy = jump_force; 
+                bird.style.transform = 'rotate(-20deg)';
+                setTimeout(() => {
+                    bird.style.transform = 'rotate(0deg)';
+                }, 100);
+            }
+        }
+
+        // --- Event Listeners ---
+        document.addEventListener('touchstart', (e) => {
+            if(game_state != 'Play') startGame();
+            else jump();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if(e.key == 'Enter' && game_state != 'Play') startGame();
+            if((e.key == ' ' || e.key == 'ArrowUp') && game_state == 'Play') jump();
+        });
+
+        document.addEventListener('mousedown', (e) => {
+             if(game_state != 'Play') startGame();
+             else jump();
+        });
+
+        // --- Main Game Loop ---
+        function play(){
+            function move(){
+                if(game_state != 'Play') return;
+
+                let pipe_sprite = document.querySelectorAll('.pipe_sprite');
+                
+                if(pipe_sprite.length == 0 || pipe_sprite[pipe_sprite.length - 1].getBoundingClientRect().right < window.innerWidth - 300){
+                    
+                    let pipe_element = document.createElement('div');
+                    pipe_element.className = 'pipe_sprite';
+                    // สุ่มท่อบนให้สั้นลงอีก เพื่อเปิดช่องให้กว้าง
+                    let pipe_height = Math.floor(Math.random() * 40) + 5; 
+                    pipe_element.style.height = pipe_height + 'vh';
+                    pipe_element.style.left = '100vw';
+                    pipe_element.style.top = '0';
+                    document.body.appendChild(pipe_element);
+
+                    let pipe_bottom = document.createElement('div');
+                    pipe_bottom.className = 'pipe_sprite';
+                    pipe_bottom.style.height = (100 - pipe_height - gap_size) + 'vh'; 
+                    pipe_bottom.style.left = '100vw';
+                    pipe_bottom.style.bottom = '0';
+                    pipe_bottom.style.top = 'auto'; 
+                    document.body.appendChild(pipe_bottom);
+                }
+
+                pipe_sprite.forEach((element) => {
+                    let pipe_sprite_props = element.getBoundingClientRect();
+                    bird_props = bird.getBoundingClientRect();
+
+                    if(pipe_sprite_props.right <= 0){
+                        element.remove();
+                    }else{
+                        // เช็คชน
+                        if(bird_props.left < pipe_sprite_props.left + pipe_sprite_props.width && 
+                           bird_props.left + bird_props.width > pipe_sprite_props.left && 
+                           bird_props.top < pipe_sprite_props.top + pipe_sprite_props.height && 
+                           bird_props.top + bird_props.height > pipe_sprite_props.top){
+                            
+                            gameOver();
+                            return;
+                        }else{
+                            if(pipe_sprite_props.right < bird_props.left && pipe_sprite_props.right + move_speed >= bird_props.left && element.style.top === '0px'){
+                                score_val.innerHTML = 'Score: ' + (parseInt(score_val.innerHTML.split(':')[1]) + 1);
+                            }
+                            element.style.left = pipe_sprite_props.left - move_speed + 'px';
+                        }
+                    }
+                });
+                requestAnimationFrame(move);
+            }
+            requestAnimationFrame(move);
+
+            function apply_gravity(){
+                if(game_state != 'Play') return;
+                img_dy = img_dy + gravity;
+                
+                if(bird_props.top <= 0 || bird_props.bottom >= background.bottom){
+                    gameOver();
+                    return;
+                }
+                
+                bird.style.top = (bird_props.top + img_dy) + 'px';
+                bird_props = bird.getBoundingClientRect();
+                requestAnimationFrame(apply_gravity);
+            }
+            requestAnimationFrame(apply_gravity);
+        }
+
+        function gameOver(){
+            game_state = 'End';
+            message.innerHTML = '<span style="color:red">Game Over</span><br>Tap to Restart';
+            message.style.display = 'block';
+        }
+
+    </script>
+</body>
+</html>
